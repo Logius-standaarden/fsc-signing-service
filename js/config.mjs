@@ -7,8 +7,8 @@ loadRespecWithConfiguration({
     specStatus: "WV",
     specType: "ST",
     pubDomain: "fsc",
-    shortName: "properties",
-    publishDate: "2025-05-26",
+    shortName: "signing-service",
+    publishDate: "2026-12-07",
     publishVersion: "1.0.0",
     prevVersion: [],
 
