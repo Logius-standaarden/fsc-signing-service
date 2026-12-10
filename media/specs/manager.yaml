@@ -1,0 +1,291 @@
+openapi: 3.1.2
+info:
+  title: FSC Signing Service
+  version: 1.0.0
+  description: >-
+    Additions to the Manager REST API made by the FSC Signing Service extension.
+
+
+    This document only contains what the extension adds or changes. Everything else is defined in the
+    OpenAPI Specification of FSC Core, which is referenced from this document. Endpoints that are not
+    listed here are unchanged.
+
+
+    A Delegator of the type Managed Peer MAY be used wherever FSC Core uses `delegator`.
+servers:
+  - url: https://{managerUrl}:8443/v1
+    variables:
+      managerUrl:
+        default: localhost
+        description: URL of the Manager
+paths:
+  /contracts:
+    get:
+      summary: Returns Contracts sorted by their creation date.
+      description: Extends the FSC Core endpoint with the query parameter `managed_peer_id`.
+      parameters:
+        - $ref: "#/components/parameters/queryPaginationCursor"
+        - $ref: "#/components/parameters/queryPaginationLimit"
+        - $ref: "#/components/parameters/queryPaginationOrder"
+        - in: query
+          description: A Grant type on which to filter. Returns Contracts which contain a Grant of the Grant Type specified in the grant_type filter
+          name: grant_type
+          schema:
+            oneOf:
+              - $ref: "#/components/schemas/grantType"
+              - $ref: "#/components/schemas/grantSigningServiceType"
+          required: false
+          style: form
+          explode: false
+        - in: query
+          description: In case the Manager functions as a Signing Service the managed_peer_id can be used to retrieve contracts of a Peer that is managed by the Signing Service
+          name: managed_peer_id
+          schema:
+            $ref: "#/components/schemas/peerID"
+          required: false
+          style: form
+          explode: false
+        - in: query
+          description: A list of Grant hashes on which to filter. Returns Contracts that contain a Grant with the same Grant hash as specified in the grant_hash filter.  When this query parameter is set the pagination parameters and the GrantType filter should be ignored
+          name: grant_hash
+          schema:
+            type: array
+            items:
+              type: string
+              description: The hash of a Grant
+              examples:
+                - $1$4$-PQI7we01qIfEwq4O5UioLKzjGBgRva6F5-bUfDlKxUjcY5yX1MRsn6NKquDbL8VcklhYO9sk18rHD6La3w_mg
+              maxLength: 1024
+          required: false
+          style: form
+          explode: false
+      responses:
+        200:
+          description: Contracts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contracts:
+                    description: List of Contracts
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/contract"
+                  pagination:
+                    $ref: "#/components/schemas/paginationResult"
+                required:
+                  - contracts
+                  - pagination
+  /peer:
+    get:
+      summary: Returns info about the Peer who is providing the Manager
+      description: Extends the FSC Core endpoint with the field `signing_service_capabilities`.
+      operationId: getPeerInfo
+      tags:
+        - manager
+      responses:
+        200:
+          description: Information about the Peer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  peer_id:
+                    $ref: "#/components/schemas/peerID"
+                  peer_name:
+                    $ref: "#/components/schemas/peerName"
+                  fsc_version:
+                    $ref: "#/components/schemas/fscVersion"
+                  enabled_extensions:
+                    $ref: "#/components/schemas/enabledExtensions"
+                  signing_service_capabilities:
+                    $ref: "#/components/schemas/signingServiceCapabilities"
+                required:
+                  - peer_id
+                  - peer_name
+                  - fsc_version
+                  - enabled_extensions
+  /peers:
+    get:
+      summary: Returns the Peers who are known by the Manager
+      description: Extends the FSC Core endpoint by returning a `peerListing`, which includes Managed Peers.
+      operationId: getPeers
+      parameters:
+        - $ref: "#/components/parameters/queryPaginationCursor"
+        - $ref: "#/components/parameters/queryPaginationLimit"
+        - $ref: "#/components/parameters/queryPaginationOrder"
+        - in: query
+          description: A Peer name on which to filter. The search is case insensitive. Return all Peers with a name that contains the peer_name filter
+          name: peer_name
+          schema:
+            $ref: "#/components/schemas/peerName"
+        - in: query
+          description: A list of Peer IDs on which to filter. When this query parameter is set the pagination parameters and other filters should be ignored
+          name: peer_id
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/peerID"
+          style: form
+          explode: false
+          required: false
+      responses:
+        200:
+          description: A list of Peers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  peers:
+                    description: A list of Peers
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/peerListing"
+                  pagination:
+                    $ref: "#/components/schemas/paginationResult"
+                required:
+                  - peers
+                  - pagination
+components:
+  parameters:
+    # FSC Core
+    queryPaginationCursor:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/parameters/queryPaginationCursor"
+    queryPaginationLimit:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/parameters/queryPaginationLimit"
+    queryPaginationOrder:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/parameters/queryPaginationOrder"
+  schemas:
+    # -------------------------------------------------------------------------
+    # Defined by this extension
+    # -------------------------------------------------------------------------
+    delegatorTypeManagedPeer:
+      description: The type of a Delegator that uses a Signing Service
+      type: string
+      enum:
+        - DELEGATOR_TYPE_MANAGED_PEER
+    delegatorManagedPeer:
+      description: The details of a Delegator that uses a Signing Service. May be used wherever FSC Core uses `delegator`.
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/delegatorTypeManagedPeer"
+        peer_id:
+          $ref: "#/components/schemas/peerID"
+        peer_name:
+          $ref: "#/components/schemas/peerName"
+        signing_service:
+          type: object
+          properties:
+            peer_id:
+              $ref: "#/components/schemas/peerID"
+          required:
+            - peer_id
+      required:
+        - type
+        - peer_id
+        - peer_name
+        - signing_service
+    grantSigningServiceType:
+      description: The type of a SigningServiceGrant
+      type: string
+      enum:
+        - GRANT_TYPE_SIGNING_SERVICE
+    hashTypeSigningServiceGrant:
+      description: The hash type of the Grant hash of a SigningServiceGrant
+      type: string
+      enum:
+        - HASH_TYPE_SIGNING_SERVICE_GRANT
+    grantSigningService:
+      description: A SigningServiceGrant
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/grantSigningServiceType"
+        directory:
+          $ref: "#/components/schemas/directory"
+        managed_peer:
+          type: object
+          properties:
+            peer_id:
+              $ref: "#/components/schemas/peerID"
+            peer_name:
+              $ref: "#/components/schemas/peerName"
+          required:
+            - peer_id
+            - peer_name
+        signing_service:
+          type: object
+          properties:
+            peer_id:
+              $ref: "#/components/schemas/peerID"
+          required:
+            - peer_id
+      required:
+        - type
+        - directory
+        - managed_peer
+        - signing_service
+    peerListing:
+      description: A Peer in the Peers listing. A Managed Peer has no Manager address.
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/peerID"
+        name:
+          $ref: "#/components/schemas/peerName"
+        manager_address:
+          $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/schemas/peer/properties/manager_address"
+        signing_service:
+          type: object
+          properties:
+            peer_id:
+              $ref: "#/components/schemas/peerID"
+      required:
+        - id
+        - name
+    signingServiceCapabilities:
+      type: object
+      description: Capabilities of the Signing Service
+      properties:
+        supported_authentication_methods:
+          description: The Trusted Authentication Providers supported by the Signing Service
+          type: array
+          items:
+            type: string
+        supported_organization_identifiers:
+          description: The types of organization identifier the Signing Service can match to a Managed Peer
+          type: array
+          items:
+            type: string
+      examples:
+        - supported_authentication_methods:
+            - eHerkenning
+            - eIDAS
+          supported_organization_identifiers:
+            - OIN
+            - KvK
+            - RSIN
+
+    # -------------------------------------------------------------------------
+    # FSC Core
+    # -------------------------------------------------------------------------
+    contract:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/schemas/contract"
+    directory:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/schemas/directory"
+    enabledExtensions:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/schemas/enabledExtensions"
+    fscVersion:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/schemas/fscVersion"
+    grantType:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/schemas/grantType"
+    paginationResult:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/schemas/paginationResult"
+    peerID:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/schemas/peerID"
+    peerName:
+      $ref: "https://gitdocumentatie.logius.nl/publicatie/fsc/core/2.0.0/media/specs/manager.yaml#/components/schemas/peerName"
