@@ -1,1 +1,3 @@
-This document specifies an extension to the Federated Service Connectivity (FSC) Core specification called Signing Service.
+FSC Signing Service is an extension on the Federated Service Connectivity (FSC) standard [FSC Core](https://gitdocumentatie.logius.nl/publicatie/fsc/core/). It can only be used in addition to the FSC Core specification. The purpose of the FSC Signing Service extension is to allow organizations to participate in an FSC Group without needing to operate their own FSC Manager. The Signing Service authenticates users through trusted third-party authentication methods such as eHerkenning or eIDAS and creates a digital signature containing an authentication proof of the organizational consent to Contracts.
+
+This extension is specifically designed for organizations acting as a Delegator that lack FSC infrastructure. It is **not** intended for Delegatees or service consumers that only want to implement their own Outway.
