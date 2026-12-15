@@ -88,5 +88,5 @@ loadRespecWithConfiguration({
                 ]
             },
         ],
-    github: "https://logius-standaarden.github.io/fsc-signing-service/",
+    github: "https://github.com/Logius-standaarden/fsc-signing-service",
 });
